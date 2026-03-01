@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      color: #eee;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #e94560, #0f3460);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #status {
+      font-size: 1.1rem;
+      margin-bottom: 24px;
+      min-height: 1.5em;
+      color: #a8dadc;
+      transition: color 0.3s;
+    }
+
+    #status.win  { color: #f7b731; font-weight: 700; font-size: 1.3rem; }
+    #status.draw { color: #a29bfe; font-weight: 700; font-size: 1.3rem; }
+
+    #score {
+      display: flex;
+      gap: 32px;
+      margin-bottom: 24px;
+      font-size: 1rem;
+    }
+
+    .score-box {
+      text-align: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 10px 24px;
+    }
+
+    .score-box .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; opacity: 0.6; }
+    .score-box .value { font-size: 2rem; font-weight: 700; }
+    .score-box.x .value { color: #e94560; }
+    .score-box.o .value { color: #0f9b8e; }
+    .score-box.draws .value { color: #a29bfe; }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      grid-template-rows: repeat(3, 120px);
+      gap: 8px;
+    }
+
+    .cell {
+      background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      font-weight: 900;
+      transition: background 0.2s, transform 0.1s, border-color 0.2s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.3);
+      transform: scale(1.04);
+    }
+
+    .cell.x { color: #e94560; }
+    .cell.o { color: #0f9b8e; }
+    .cell.taken { cursor: default; }
+
+    .cell.winning {
+      background: rgba(247, 183, 49, 0.15);
+      border-color: #f7b731;
+      animation: pulse 0.6s ease infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { box-shadow: 0 0 8px #f7b73180; }
+      to   { box-shadow: 0 0 24px #f7b731cc; }
+    }
+
+    #controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    button {
+      padding: 10px 26px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:active { transform: scale(0.96); }
+
+    #btn-restart {
+      background: #e94560;
+      color: #fff;
+    }
+
+    #btn-reset-score {
+      background: rgba(255,255,255,0.1);
+      color: #eee;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    #btn-reset-score:hover { background: rgba(255,255,255,0.18); }
+
+    #mode-toggle {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 0;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .mode-btn {
+      padding: 8px 20px;
+      background: transparent;
+      color: #aaa;
+      border: none;
+      border-radius: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .mode-btn.active { background: rgba(255,255,255,0.15); color: #fff; }
+
+    /* ── Light mode ── */
+    body.light {
+      background: #f0f4f8;
+      color: #1a1a2e;
+    }
+
+    body.light .score-box {
+      background: rgba(0,0,0,0.05);
+      border-color: rgba(0,0,0,0.12);
+    }
+
+    body.light .cell {
+      background: rgba(0,0,0,0.04);
+      border-color: rgba(0,0,0,0.15);
+    }
+
+    body.light .cell:hover:not(.taken) {
+      background: rgba(0,0,0,0.09);
+      border-color: rgba(0,0,0,0.3);
+    }
+
+    body.light #btn-reset-score {
+      background: rgba(0,0,0,0.08);
+      color: #1a1a2e;
+      border-color: rgba(0,0,0,0.2);
+    }
+
+    body.light #btn-reset-score:hover { background: rgba(0,0,0,0.14); }
+
+    body.light #mode-toggle {
+      border-color: rgba(0,0,0,0.2);
+    }
+
+    body.light .mode-btn { color: #555; }
+    body.light .mode-btn.active { background: rgba(0,0,0,0.1); color: #1a1a2e; }
+
+    body.light #status { color: #0f6b7a; }
+
+    /* ── Theme toggle button ── */
+    #btn-theme {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      padding: 0;
+    }
+
+    #btn-theme:hover { background: rgba(255,255,255,0.18); transform: scale(1.1); }
+
+    body.light #btn-theme {
+      border-color: rgba(0,0,0,0.2);
+      background: rgba(0,0,0,0.06);
+    }
+
+    body.light #btn-theme:hover { background: rgba(0,0,0,0.13); }
+
+    /* ── Timer ── */
+    #timer-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    #timer-wrap svg { transform: rotate(-90deg); }
+
+    #timer-ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 5; }
+    #timer-ring    { fill: none; stroke: #a8dadc;               stroke-width: 5;
+                     stroke-linecap: round;
+                     transition: stroke-dashoffset 1s linear, stroke 0.4s; }
+
+    #timer-label {
+      position: absolute;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #a8dadc;
+      transition: color 0.4s;
+    }
+
+    #timer-wrap.urgent #timer-ring  { stroke: #e94560; }
+    #timer-wrap.urgent #timer-label { color: #e94560; animation: tick 1s step-end infinite; }
+
+    @keyframes tick { 0%,100%{ opacity:1; } 50%{ opacity:0.3; } }
+
+    body.light #timer-ring-bg { stroke: rgba(0,0,0,0.08); }
+    body.light #timer-ring    { stroke: #0f9b8e; }
+    body.light #timer-label   { color: #0f9b8e; }
+    body.light #timer-wrap.urgent #timer-ring  { stroke: #e94560; }
+    body.light #timer-wrap.urgent #timer-label { color: #e94560; }
+
+    /* ── Start overlay ── */
+    #board-wrap {
+      position: relative;
+    }
+
+    #start-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(26, 26, 46, 0.88);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 10;
+      backdrop-filter: blur(3px);
+      transition: opacity 0.25s;
+    }
+
+    body.light #start-overlay { background: rgba(240, 244, 248, 0.88); }
+
+    #start-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    #start-overlay .overlay-msg {
+      font-size: 1rem;
+      opacity: 0.7;
+      letter-spacing: 1px;
+    }
+
+    #btn-start {
+      background: linear-gradient(135deg, #e94560, #0f3460);
+      color: #fff;
+      font-size: 1.1rem;
+      padding: 14px 40px;
+      border-radius: 12px;
+      letter-spacing: 2px;
+    }
+
+    #btn-start:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+  <button id="btn-theme" title="Toggle dark/light mode">🌙</button>
+
+  <h1>TIC TAC TOE</h1>
+
+  <div id="mode-toggle">
+    <button class="mode-btn active" data-mode="2p">2 Players</button>
+    <button class="mode-btn" data-mode="ai">vs AI</button>
+  </div>
+
+  <div id="score">
+    <div class="score-box x">
+      <div class="label">X</div>
+      <div class="value" id="score-x">0</div>
+    </div>
+    <div class="score-box draws">
+      <div class="label">Draws</div>
+      <div class="value" id="score-d">0</div>
+    </div>
+    <div class="score-box o">
+      <div class="label">O</div>
+      <div class="value" id="score-o">0</div>
+    </div>
+  </div>
+
+  <div id="status">Player X's turn</div>
+
+  <div id="timer-wrap" style="position:relative;width:72px;height:72px;">
+    <svg width="72" height="72" viewBox="0 0 72 72">
+      <circle id="timer-ring-bg" cx="36" cy="36" r="28"/>
+      <circle id="timer-ring"    cx="36" cy="36" r="28"
+              stroke-dasharray="175.9"
+              stroke-dashoffset="0"/>
+    </svg>
+    <span id="timer-label">10</span>
+  </div>
+
+  <div id="board-wrap">
+    <div id="start-overlay">
+      <span class="overlay-msg" id="overlay-msg">Ready to play?</span>
+      <button id="btn-start">START</button>
+    </div>
+    <div id="board">
+      <div class="cell" data-i="0"></div>
+      <div class="cell" data-i="1"></div>
+      <div class="cell" data-i="2"></div>
+      <div class="cell" data-i="3"></div>
+      <div class="cell" data-i="4"></div>
+      <div class="cell" data-i="5"></div>
+      <div class="cell" data-i="6"></div>
+      <div class="cell" data-i="7"></div>
+      <div class="cell" data-i="8"></div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btn-restart">New Game</button>
+    <button id="btn-reset-score">Reset Score</button>
+  </div>
+
+  <script>
+    const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    const TURN_TIME   = 10;
+    const CIRCUMF     = 175.9; // 2 * π * 28
+    let board, current, gameOver, mode, score;
+    let timerInterval = null, timeLeft = TURN_TIME;
+
+    const timerWrap  = document.getElementById('timer-wrap');
+    const timerRing  = document.getElementById('timer-ring');
+    const timerLabel = document.getElementById('timer-label');
+    const startOverlay = document.getElementById('start-overlay');
+    const overlayMsg   = document.getElementById('overlay-msg');
+
+    const cells   = document.querySelectorAll('.cell');
+    const status  = document.getElementById('status');
+    const scoreX  = document.getElementById('score-x');
+    const scoreO  = document.getElementById('score-o');
+    const scoreD  = document.getElementById('score-d');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    mode  = '2p';
+    score = { X: 0, O: 0, D: 0 };
+
+    function showOverlay(msg) {
+      overlayMsg.textContent = msg;
+      startOverlay.classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      startOverlay.classList.add('hidden');
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = TURN_TIME;
+      updateTimerUI();
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          stopTimer();
+          setStatus(`⏰ Time's up! Player ${current} loses their turn.`);
+          setTimeout(() => {
+            if (!gameOver) {
+              current = current === 'X' ? 'O' : 'X';
+              const aiTurn = mode === 'ai' && current === 'O';
+              setStatus(aiTurn ? 'AI is thinking…' : `Player ${current}'s turn`);
+              if (aiTurn) setTimeout(aiMove, 400); else startTimer();
+            }
+          }, 900);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function updateTimerUI() {
+      timerLabel.textContent = timeLeft;
+      timerRing.style.strokeDashoffset = CIRCUMF * (1 - timeLeft / TURN_TIME);
+      timerWrap.classList.toggle('urgent', timeLeft <= 5);
+    }
+
+    function init() {
+      stopTimer();
+      board   = Array(9).fill('');
+      current = 'X';
+      gameOver = false;
+      cells.forEach(c => { c.textContent = ''; c.className = 'cell'; });
+      timerLabel.textContent = TURN_TIME;
+      timerRing.style.strokeDashoffset = 0;
+      timerWrap.classList.remove('urgent');
+      setStatus('');
+      showOverlay('Ready to play?');
+    }
+
+    function startGame() {
+      hideOverlay();
+      setStatus(`Player ${current}'s turn`);
+      startTimer();
+    }
+
+    function setStatus(msg, cls = '') {
+      status.textContent = msg;
+      status.className = cls;
+    }
+
+    function checkWin(b, p) {
+      return WINS.find(combo => combo.every(i => b[i] === p)) || null;
+    }
+
+    function checkDraw(b) {
+      return b.every(v => v !== '');
+    }
+
+    function handleResult(combo) {
+      if (combo) {
+        stopTimer();
+        combo.forEach(i => cells[i].classList.add('winning'));
+        score[current]++;
+        updateScore();
+        setStatus(`Player ${current} wins! 🎉`, 'win');
+        gameOver = true;
+        setTimeout(() => showOverlay(`Player ${current} won! Play again?`), 1200);
+      } else if (checkDraw(board)) {
+        stopTimer();
+        score.D++;
+        updateScore();
+        setStatus("It's a draw!", 'draw');
+        gameOver = true;
+        setTimeout(() => showOverlay("It's a draw! Play again?"), 1200);
+      } else {
+        current = current === 'X' ? 'O' : 'X';
+        const aiTurn = mode === 'ai' && current === 'O';
+        setStatus(aiTurn ? "AI is thinking…" : `Player ${current}'s turn`);
+        if (aiTurn) { stopTimer(); setTimeout(aiMove, 400); }
+        else startTimer();
+      }
+    }
+
+    function play(i) {
+      if (gameOver || board[i]) return;
+      board[i] = current;
+      cells[i].textContent = current;
+      cells[i].classList.add('taken', current.toLowerCase());
+      handleResult(checkWin(board, current));
+    }
+
+    // --- AI (minimax) ---
+    function minimax(b, isMax, depth) {
+      if (checkWin(b, 'O')) return 10 - depth;
+      if (checkWin(b, 'X')) return depth - 10;
+      if (b.every(v => v)) return 0;
+      let best = isMax ? -Infinity : Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (!b[i]) {
+          b[i] = isMax ? 'O' : 'X';
+          const val = minimax(b, !isMax, depth + 1);
+          b[i] = '';
+          best = isMax ? Math.max(best, val) : Math.min(best, val);
+        }
+      }
+      return best;
+    }
+
+    function aiMove() {
+      if (gameOver) return;
+      let best = -Infinity, move = -1;
+      board.forEach((v, i) => {
+        if (!v) {
+          board[i] = 'O';
+          const val = minimax(board, false, 0);
+          board[i] = '';
+          if (val > best) { best = val; move = i; }
+        }
+      });
+      if (move !== -1) {
+        board[move] = current;
+        cells[move].textContent = current;
+        cells[move].classList.add('taken', current.toLowerCase());
+        const combo = checkWin(board, current);
+        if (combo || checkDraw(board)) {
+          handleResult(combo);
+        } else {
+          current = 'X';
+          setStatus(`Player ${current}'s turn`);
+          startTimer();
+        }
+      }
+    }
+
+    function updateScore() {
+      scoreX.textContent = score.X;
+      scoreO.textContent = score.O;
+      scoreD.textContent = score.D;
+    }
+
+    // Event listeners
+    cells.forEach(cell => cell.addEventListener('click', () => {
+      if (mode === 'ai' && current === 'O') return; // block clicking for AI turn
+      play(+cell.dataset.i);
+    }));
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', init);
+
+    document.getElementById('btn-reset-score').addEventListener('click', () => {
+      score = { X: 0, O: 0, D: 0 };
+      updateScore();
+      init();
+    });
+
+    modeBtns.forEach(btn => btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      modeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      init();
+    }));
+
+    // Dark / light mode toggle
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light');
+      btnTheme.textContent = isLight ? '☀️' : '🌙';
+    });
+
+    init();
+  </script>
+</body>
+</html>
